@@ -236,7 +236,7 @@ function sendMorningBrief() {
 
     const events = getTodayEvents_(today);
     const weather = getWeather_(currentLocation);
-    const yesterdayContext = getYesterdayContext_(today);
+    const yesterdayContext = getPlannerYesterday_(today) || getYesterdayContext_(today);
     const newsletters = getNewsletters_();
     const rss = gatherHeadlines_();
     const sports = getSportsBlock_(today);
@@ -514,6 +514,48 @@ function getYesterdayContext_(today) {
     });
   }
   return 'YESTERDAY CALENDAR EVENTS (context for strain and sleep):\n' + lines.join('\n');
+}
+
+/**
+ * What was done yesterday, from the Performance Planner's "Yesterday" tab: every Planner block and every event on the
+ * main calendar, each with whether it was ticked done, skipped or left open. Set the script property PLANNER_SHEET_ID
+ * to the Planner's Control Sheet ID to use it. Returns null when it is not set or the tab does not hold yesterday,
+ * and the brief falls back to the calendar alone.
+ */
+function getPlannerYesterday_(today) {
+  const id = PropertiesService.getScriptProperties().getProperty('PLANNER_SHEET_ID');
+  if (!id) return null;
+  const yesterdayKey = Utilities.formatDate(new Date(today.getTime() - 86400000), CONFIG.TIME_ZONE, 'yyyy-MM-dd');
+  let values;
+  try {
+    const sheet = SpreadsheetApp.openById(id).getSheetByName('Yesterday');
+    if (!sheet || sheet.getLastRow() < 2) return null;
+    values = sheet.getDataRange().getDisplayValues();
+  } catch (err) {
+    Logger.log('Planner Yesterday tab not read: ' + err);
+    return null;
+  }
+  const head = values[0];
+  const col = function (name) { return head.indexOf(name); };
+  const rows = values.slice(1).filter(function (r) { return r[col('date')] === yesterdayKey; });
+  if (!rows.length) return null;
+
+  const done = [];
+  const notDone = [];
+  rows.forEach(function (r) {
+    const state = r[col('state')];
+    const when = r[col('start')] ? r[col('start')] + ' ' : '';
+    const from = r[col('source')] === 'your calendar' ? ' (calendar)' : '';
+    if (state === 'done') {
+      const at = r[col('done_at')] ? ', ticked at ' + r[col('done_at')] : '';
+      done.push('- ' + when + r[col('title')] + from + at);
+    } else {
+      notDone.push('- ' + when + r[col('title')] + from + ': ' + (state || 'open'));
+    }
+  });
+  return 'YESTERDAY, AS TICKED IN THE HABIT APP (' + yesterdayKey + '):\n'
+    + 'Done (' + done.length + '):\n' + (done.length ? done.join('\n') : '- nothing ticked')
+    + '\nNot done (' + notDone.length + '):\n' + (notDone.length ? notDone.join('\n') : '- none');
 }
 
 function getNewsletters_() {
@@ -896,6 +938,12 @@ function debugWhoop() {
   Logger.log('--- block passed to the model ---\n' + getWhoopBlock_(new Date()));
 }
 
+function debugYesterday() {
+  Logger.log('PLANNER_SHEET_ID set: ' + (PropertiesService.getScriptProperties().getProperty('PLANNER_SHEET_ID') ? 'yes' : 'NO'));
+  const block = getPlannerYesterday_(new Date());
+  Logger.log(block || 'No Planner rows for yesterday, so the brief uses the calendar:\n' + getYesterdayContext_(new Date()));
+}
+
 // ===================== NON-REPETITION STATE =====================
 function getState_() {
   const raw = PropertiesService.getScriptProperties().getProperty('briefState');
@@ -973,6 +1021,7 @@ const SYSTEM_PROMPT = [
   '### Good Morning  (Two sentences. The day and date, then the wake-up routine: morning light, cold last minute of the shower, no phone until after. Add the ONE featured habit that best fits today. Nothing else.)',
   '### The Day Ahead  (Weather first, in one short clause from the WEATHER line. Then the calendar: only the items that matter, with their times, and one clause of prep for the most demanding one. Skip trivial entries. No sports here, ever.)',
   '### Whoop  (Two sentences max. Recovery, sleep hours, and what that means for today, briefly tied to yesterday if there is an obvious cause. If the WHOOP block says stale, not scored, not configured, or unavailable, say in four words that recovery is not scored yet and give one line of general guidance. Never present a stale figure as last night.)',
+  '### Yesterday  (One or two sentences from the YESTERDAY block: what got done and what was skipped or left open, plainly, without scolding. Name at most three items. If the block is calendar events only, say what was on yesterday in one clause.)',
   '### Follow-Ups  (One or two lines. Only genuinely pending emails and tasks. If none, say "nothing pending" and move on.)',
   '### Markets  (One sentence of macro. Then name ONLY the holdings with real news today, at most four, one short clause each. Do not list holdings that are quiet. If nothing moved, say the book is quiet in one line.)',
   '### Geopolitics  (One or two sentences. Only what matters for the Middle East and Lebanon, Europe and Greece, or markets.)',
