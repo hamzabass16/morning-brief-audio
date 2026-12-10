@@ -11,6 +11,7 @@ The brief is capped at about **600 words, roughly 4 minutes of listening**, and 
 | **Good Morning** | Date, a fixed wake-up routine, one rotating brain habit |
 | **The Day Ahead** | Today's weather, then your Google Calendar with 12-hour local times |
 | **Whoop** | Recovery, HRV, sleep, and yesterday's strain, tied to yesterday's calendar |
+| **Yesterday** | What you ticked done, skipped or left open in the Habit app yesterday, from the Performance Planner (optional; otherwise yesterday's calendar) |
 | **Follow-Ups** | Unread emails awaiting a reply and Google Tasks due soon |
 | **Markets** | One line of macro from your newsletters, then only the holdings with real news (max four) |
 | **Geopolitics** | The few items that matter for your regions |
@@ -103,6 +104,7 @@ Whoop sends several webhooks in quick succession, and it retries slow deliveries
 | `LANGUAGES`, `CULTURE_NOTES` | Languages you are learning and their daily culture packs |
 | `QUOTES`, `MANIFESTO_ANGLES`, `HABITS` | Rotating personal content |
 | `RETENTION_DAYS` | Episodes older than this are deleted from Drive and GitHub |
+| Script property `PLANNER_SHEET_ID` | Optional. The Performance Planner's Control Sheet ID. When set, the Yesterday section reads its "Yesterday" tab (what was ticked done, skipped or left open, Planner blocks and calendar events alike) instead of the bare calendar. The first run after setting it asks for Sheets permission |
 
 ## Helper functions
 
@@ -114,6 +116,7 @@ Whoop sends several webhooks in quick succession, and it retries slow deliveries
 | `debugWeather` | Logs today's weather line |
 | `debugWhoop` | Logs raw Whoop responses and the block passed to the model |
 | `debugTennis` | Logs the tennis block |
+| `debugYesterday` | Logs the Yesterday block. Run it once after setting `PLANNER_SHEET_ID` to grant Sheets access |
 | `createDailyTrigger` | Installs the hourly location-aware safety net (replaces any older trigger) |
 | `removeAllTimeTriggers` | Removes all brief triggers |
 
@@ -140,7 +143,8 @@ Podcast apps must fetch the MP3 without logging in, so audio is stored in a **pu
 
 | Version | Changes |
 |---|---|
-| **v5.0** | Location inferred from Google Calendar and geocoded, nothing hardcoded. Hourly safety net fires on local time wherever you are. Script lock makes the daily guard race-proof. GitHub upload retries on conflict |
+| **v5.1** | Yesterday section: what was ticked done or skipped in the Habit app, read from the Performance Planner's Yesterday tab, with the calendar as the fallback |
+| v5.0 | Location inferred from Google Calendar and geocoded, nothing hardcoded. Hourly safety net fires on local time wherever you are. Script lock makes the daily guard race-proof. GitHub upload retries on conflict |
 | v4.0 | Four-minute brief (about 600 words). Weather added via Open-Meteo. Only holdings with news are mentioned |
 | v3.0 | Whoop webhook as the primary trigger, shared once-per-day guard, locale-proof weekend skip, no hardcoded tennis fixtures |
 | v2.0 | Whoop integration, structured football fixtures, arXiv papers, follow-ups, language section, GitHub-hosted podcast |
